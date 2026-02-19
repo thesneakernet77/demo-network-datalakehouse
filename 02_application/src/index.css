@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Leaflet CSS fix for Vite */
+@layer base {
+  .leaflet-pane,
+  .leaflet-tile,
+  .leaflet-marker-icon,
+  .leaflet-marker-shadow,
+  .leaflet-tile-container,
+  .leaflet-pane > svg,
+  .leaflet-pane > canvas,
+  .leaflet-zoom-box,
+  .leaflet-image-layer,
+  .leaflet-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .leaflet-container {
+    overflow: hidden;
+  }
+
+  .leaflet-marker-icon,
+  .leaflet-marker-shadow {
+    display: block;
+  }
+
+  /* Ensure SVG paths (CircleMarkers) are visible */
+  .leaflet-overlay-pane svg {
+    position: relative;
+    z-index: 400 !important;
+    display: block !important;
+  }
+
+  .leaflet-overlay-pane path {
+    pointer-events: all !important;
+    display: block !important;
+  }
+
+  .leaflet-overlay-pane {
+    z-index: 400 !important;
+  }
+
+  /* Ensure map container has proper dimensions */
+  #map {
+    width: 100%;
+    height: 100%;
+    min-height: 600px;
+  }
+
+  /* Force SVG visibility */
+  .leaflet-container svg,
+  .leaflet-container path,
+  .leaflet-container circle {
+    display: block !important;
+    visibility: visible !important;
+  }
+}
+
+/* Global styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}

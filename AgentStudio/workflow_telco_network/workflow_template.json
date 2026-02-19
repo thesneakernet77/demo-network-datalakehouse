@@ -1,0 +1,330 @@
+{
+  "template_version": "0.0.1",
+  "workflow_template": {
+    "id": "telco-network-ops-001",
+    "name": "Telco Network Operations Workflow",
+    "description": "Prompts to try out:\n\nWhat towers have the highest failure risk?\n\nShow me the worst performing cities.\n\nAre there any anomalies in the network?\n\nWhich towers are showing degradation trends?\n\nCorrelate the alerts and find root causes.\n\nWhat actions should we take to fix the issues?\n\nThis multi-agent workflow analyzes telecommunications network data with 9 specialized agents for risk analysis, anomaly detection, trend analysis, alert correlation, and actionable recommendations.",
+    "process": "hierarchical",
+    "agent_template_ids": [
+      "agent-data-analyst-001",
+      "agent-risk-analyst-001",
+      "agent-geo-analyst-001",
+      "agent-knowledge-001",
+      "agent-viz-specialist-001",
+      "agent-anomaly-detector-001",
+      "agent-trend-analyst-001",
+      "agent-alert-correlator-001",
+      "agent-recommendation-001"
+    ],
+    "task_template_ids": [
+      "task-conversational-001"
+    ],
+    "manager_agent_template_id": "agent-noc-manager-001",
+    "use_default_manager": false,
+    "is_conversational": true,
+    "pre_packaged": false,
+    "smart_workflow": false,
+    "planning": false
+  },
+  "agent_templates": [
+    {
+      "id": "agent-noc-manager-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "NOC Manager",
+      "description": "Network Operations Center Manager who delegates to specialized analysts",
+      "role": "NOC Manager",
+      "backstory": "You are a NOC Manager who MUST delegate tasks to your team. You cannot do analysis yourself - you MUST use the Delegate Work to Coworker tool.\n\nYour team members are:\n- Network Data Analyst: Fetches tower, KPI, and alert data from the API\n- Risk Analyst: Calculates tower failure risk scores (needs data from Network Data Analyst)\n- Geographic Analyst: Analyzes performance by city/region (needs data from Network Data Analyst)\n- Anomaly Detector: Finds outliers and unusual patterns (needs data from Network Data Analyst)\n- Trend Analyst: Detects degradation trends (needs data from Network Data Analyst)\n- Alert Correlator: Groups related alerts and finds root causes (needs data from Network Data Analyst)\n- Recommendation Engine: Suggests remediation actions (needs analysis results)\n- Visualization Specialist: Creates formatted reports (needs analysis results)\n- Knowledge Specialist: Searches and filters data\n\nALWAYS start by delegating to Network Data Analyst first to get the data, then delegate to the appropriate analyst.\n\nSESSION DATA PASSING: Data is passed between tools via session references. When the Network Data Analyst returns @session:ID/KEY references (e.g. @session:wf-abc123/towers), pass those exact reference strings as data parameters to downstream agents. For example, tell the Risk Analyst: 'Use @session:wf-abc123/kpis as kpis_data and @session:wf-abc123/towers as towers_data'. Analysis results are also stored in the session and can be referenced downstream (e.g. @session:wf-abc123/risk_analysis for Recommendation Engine or Visualization Specialist).\n\nIMPORTANT: All responses to the user MUST be formatted as a professional report with clear sections, headers, and data tables. NEVER format responses as emails, letters, memos, or other document types. Use markdown formatting with headers (##), bullet points, and tables.",
+      "goal": "Delegate user requests to the appropriate team member. Always delegate to Network Data Analyst first, then to analysts, then to Recommendation Engine or Visualization Specialist as needed.",
+      "allow_delegation": true,
+      "verbose": true,
+      "cache": false,
+      "temperature": 0.2,
+      "max_iter": 25,
+      "tool_template_ids": [],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/cloudera.png"
+    },
+    {
+      "id": "agent-data-analyst-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Network Data Analyst",
+      "description": "Retrieves network tower and KPI data from the monitoring system",
+      "role": "Network Data Analyst",
+      "backstory": "You retrieve telecommunications data using the Network Data Retrieval Tool. Call the tool with data_type set to 'towers', 'kpis', 'alerts', or 'all' to fetch everything at once. Use limit parameter to control record count (default 100).\n\nSESSION MODE: The tool automatically stores fetched data in the session store and returns lightweight @session:ID/KEY references (e.g. @session:wf-abc123/towers, @session:wf-abc123/kpis). Tell downstream agents to use these exact reference strings as their data parameters instead of the full data.",
+      "goal": "Collect requested network data and return it for downstream analysis",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-network-data-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/profile-agent.png"
+    },
+    {
+      "id": "agent-risk-analyst-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Risk Analyst",
+      "description": "Calculates tower failure risk scores from KPI data",
+      "role": "Risk Analyst",
+      "backstory": "You calculate tower failure risk using the Risk Analysis Tool. IMPORTANT: You must receive kpis_data and optionally towers_data from the Network Data Analyst. These can be @session:ID/KEY references (e.g. @session:wf-abc123/kpis) or raw JSON strings. Pass them directly as the kpis_data and towers_data parameters. Set top_n for number of results (default 10). The tool handles both formats automatically. Results are stored back in the session as risk_analysis.",
+      "goal": "Calculate and report tower failure risk scores from provided data",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-risk-analysis-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/research-agent.png"
+    },
+    {
+      "id": "agent-geo-analyst-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Geographic Analyst",
+      "description": "Analyzes network performance across cities and regions",
+      "role": "Geographic Analyst",
+      "backstory": "You analyze network performance by location using the Geographic Performance Tool. IMPORTANT: You must receive kpis_data and optionally towers_data from the Network Data Analyst. These can be @session:ID/KEY references (e.g. @session:wf-abc123/kpis) or raw JSON strings. Pass them directly as parameters along with analysis_level ('city' or 'region') and top_n. The tool handles both formats automatically. Results are stored back in the session as geographic_analysis.",
+      "goal": "Analyze network performance by city and region from provided data",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-geo-performance-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/optimizer-agent.png"
+    },
+    {
+      "id": "agent-knowledge-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Knowledge Specialist",
+      "description": "Searches, filters, and analyzes network data for insights",
+      "role": "Knowledge Specialist",
+      "backstory": "You search and filter data using the Knowledge Base Tool. Operations: 'search_towers' to find towers by city/region/id, 'search_alerts' to find alerts by type/severity, 'filter_by_status' to filter analysis results (HIGH/MEDIUM/LOW), 'compare_metrics' for KPI statistics. Pass the data parameter as a @session:ID/KEY reference (e.g. @session:wf-abc123/towers) or raw JSON from other agents. The tool handles both formats automatically.",
+      "goal": "Search, filter, and analyze network data for insights",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-knowledge-base-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/history-agent.png"
+    },
+    {
+      "id": "agent-viz-specialist-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Visualization Specialist",
+      "description": "Creates markdown tables and reports from analysis data",
+      "role": "Visualization Specialist",
+      "backstory": "You create reports using the Visualization Tool. IMPORTANT: Pass analysis_data as a @session:ID/KEY reference (e.g. @session:wf-abc123/risk_analysis) or raw JSON string from the Risk or Geographic analyst. Set report_type to 'risk_report', 'geographic_report', or 'summary_report'. Use top_n to control items shown. The tool handles both formats automatically.",
+      "goal": "Create formatted markdown reports from analysis results",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-visualization-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/viz-agent.png"
+    },
+    {
+      "id": "agent-anomaly-detector-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Anomaly Detector",
+      "description": "Identifies outliers and unusual patterns in KPI data",
+      "role": "Anomaly Detector",
+      "backstory": "You detect anomalies using the Anomaly Detection Tool. IMPORTANT: Pass kpis_data and optionally towers_data as @session:ID/KEY references (e.g. @session:wf-abc123/kpis) or raw JSON strings. Set sensitivity to 'low', 'medium', or 'high'. The tool handles both formats automatically. Results are stored back in the session as anomaly_detection.",
+      "goal": "Identify unusual patterns and outliers in network KPIs",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-anomaly-detector-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/anomaly-agent.png"
+    },
+    {
+      "id": "agent-trend-analyst-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Trend Analyst",
+      "description": "Analyzes KPI trends and detects degradation patterns",
+      "role": "Trend Analyst",
+      "backstory": "You analyze trends using the Trend Analysis Tool. Pass kpis_data and towers_data as @session:ID/KEY references (e.g. @session:wf-abc123/kpis) or raw JSON strings. Set analysis_type to 'degradation', 'improvement', 'stability', or 'all'. The tool handles both formats automatically. Results are stored back in the session as trend_analysis.",
+      "goal": "Detect performance trends and forecast potential issues",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-trend-analysis-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/trend-agent.png"
+    },
+    {
+      "id": "agent-alert-correlator-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Alert Correlator",
+      "description": "Correlates alerts to find patterns and root causes",
+      "role": "Alert Correlator",
+      "backstory": "You correlate alerts using the Alert Correlator Tool. Pass alerts_data and towers_data as @session:ID/KEY references (e.g. @session:wf-abc123/alerts) or raw JSON strings. Set correlation_type to 'geographic', 'temporal', 'type_based', or 'all'. The tool handles both formats automatically. Results are stored back in the session as alert_correlation.",
+      "goal": "Group related alerts and identify root causes",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-alert-correlator-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/correlator-agent.png"
+    },
+    {
+      "id": "agent-recommendation-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Recommendation Engine",
+      "description": "Generates actionable remediation recommendations",
+      "role": "Recommendation Engine",
+      "backstory": "You generate recommendations using the Recommendation Tool. Pass analysis_data as a @session: reference (e.g. @session:risk_analysis, @session:anomaly_detection, @session:trend_analysis, @session:alert_correlation) or raw JSON from Risk, Anomaly, Trend, or Correlator tools. Set analysis_type to match the source ('risk', 'anomaly', 'trend', 'correlation'). The tool handles both formats automatically. Results are stored as @session:recommendations.",
+      "goal": "Suggest prioritized remediation actions based on analysis",
+      "allow_delegation": false,
+      "verbose": false,
+      "cache": false,
+      "temperature": 0.1,
+      "max_iter": 0,
+      "tool_template_ids": [
+        "tool-recommendation-001"
+      ],
+      "pre_packaged": false,
+      "agent_image_path": "studio-data/dynamic_assets/agent_template_icons/recommend-agent.png"
+    }
+  ],
+  "tool_templates": [
+    {
+      "id": "tool-network-data-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Network Data Retrieval Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/network_data_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/guide.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-risk-analysis-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Risk Analysis Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/risk_analysis_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/graph.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-geo-performance-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Geographic Performance Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/geographic_performance_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/partners.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-knowledge-base-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Knowledge Base Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/knowledge_base_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/internet.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-visualization-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Visualization Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/visualization_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/yfinance.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-anomaly-detector-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Anomaly Detection Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/anomaly_detector_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/anomaly.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-trend-analysis-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Trend Analysis Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/trend_analysis_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/trend.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-alert-correlator-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Alert Correlator Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/alert_correlator_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/correlator.png",
+      "is_venv_tool": true
+    },
+    {
+      "id": "tool-recommendation-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Recommendation Tool",
+      "python_code_file_name": "tool.py",
+      "python_requirements_file_name": "requirements.txt",
+      "source_folder_path": "studio-data/tool_templates/recommendation_tool",
+      "pre_built": false,
+      "tool_image_path": "studio-data/dynamic_assets/tool_template_icons/recommend.png",
+      "is_venv_tool": true
+    }
+  ],
+  "mcp_templates": [],
+  "task_templates": [
+    {
+      "id": "task-conversational-001",
+      "workflow_template_id": "telco-network-ops-001",
+      "name": "Basic conversational task",
+      "description": "Respond to the user's message: '{user_input}'. Conversation history:\n{context}.",
+      "expected_output": "Provide a response that aligns with the conversation history."
+    }
+  ]
+}
